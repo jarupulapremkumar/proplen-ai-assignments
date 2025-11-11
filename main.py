@@ -55,18 +55,16 @@ ENV = {
 @task(retries=2, retry_delay_seconds=10)
 def check_if_pdf_exists(pdf_path: str, ENV: dict) -> bool:
     """Check if PDF exists and readable."""
-    input_dir = ENV["paths"]["input_dir"]
-    pdf_full = pdf_path if os.path.isabs(pdf_path) else os.path.join(input_dir, pdf_path)
 
-    if not os.path.exists(pdf_full):
-        logger.error(f"❌ PDF not found: {pdf_full}")
+    if not os.path.exists(pdf_path):
+        logger.error(f"❌ PDF not found: {pdf_path}")
         return False
-    if not os.access(pdf_full, os.R_OK):
-        logger.error(f"🚫 PDF not readable: {pdf_full}")
+    if not os.access(pdf_path, os.R_OK):
+        logger.error(f"🚫 PDF not readable: {pdf_path}")
         return False
 
-    size_kb = os.path.getsize(pdf_full) / 1024
-    logger.success(f"✅ Found PDF: {pdf_full} ({size_kb:.2f} KB)")
+    size_kb = os.path.getsize(pdf_path) / 1024
+    logger.success(f"✅ Found PDF: {pdf_path} ({size_kb:.2f} KB)")
     return True
 
 
@@ -257,27 +255,30 @@ ura_query = """
 
 @flow(name="construction_pdf_pipeline")
 def process_all_pdfs():
-    # pdf_1 = "data/Sample files for extraction/Project schedule document.pdf"
-    # process_pdf_table(pdf_1, table_name="project_task", ENV = ENV)
+    pdf_1 = "data/Sample files for extraction/Project schedule document.pdf"
+    check_if_pdf_exists(pdf_1,ENV)
+    process_pdf_table(pdf_1, table_name="project_task", ENV = ENV)
 
-    # pdf_2 = "data/Sample files for extraction/Construction planning and costing.pdf"
-    # process_pdf_text(pdf_2, ENV = ENV, collection_name="con_cost_planning")
-    # k_records = get_k_retrieval_docs_vectordb(
-    #     ENV, "con_cost_planning", query=cost_query, processed_func="process_pdf_text", k=30
-    # )
-    # response = get_llm_response(ENV, k_records, cost_query, "process_pdf_text")
-    # save_to_postgres(response, "construction_costs", ENV = ENV)
+    pdf_2 = "data/Sample files for extraction/Construction planning and costing.pdf"
+    check_if_pdf_exists(pdf_2,ENV)
+    process_pdf_text(pdf_2, ENV = ENV, collection_name="con_cost_planning")
+    k_records = get_k_retrieval_docs_vectordb(
+        ENV, "con_cost_planning", query=cost_query, processed_func="process_pdf_text", k=30
+    )
+    response = get_llm_response(ENV, k_records, cost_query, "process_pdf_text")
+    save_to_postgres(response, "construction_costs", ENV = ENV)
 
-    # pdf_3 = "data/Sample files for extraction/URA-Circular on GFA area definition.pdf"
-    # process_pdf_text(pdf_3, ENV, collection_name="ura_circular")
-    # k_records = get_k_retrieval_docs_vectordb(
-    #     ENV, "ura_circular", query=ura_query, processed_func="process_pdf_text", k=20
-    # )
-    # response = get_llm_response(ENV, k_records, ura_query, "process_pdf_text")
-
-    # save_to_postgres(response, "ura_rules", ENV)
+    pdf_3 = "data/Sample files for extraction/URA-Circular on GFA area definition.pdf"
+    check_if_pdf_exists(pdf_2,ENV)
+    process_pdf_text(pdf_3, ENV, collection_name="ura_circular")
+    k_records = get_k_retrieval_docs_vectordb(
+        ENV, "ura_circular", query=ura_query, processed_func="process_pdf_text", k=20
+    )
+    response = get_llm_response(ENV, k_records, ura_query, "process_pdf_text")
+    save_to_postgres(response, "ura_rules", ENV)
 
     pdf_4 = "data/Sample files for extraction/construction approvals -long process chart.pdf"
+    check_if_pdf_exists(pdf_4,ENV)
     process_pdf_image(pdf_4, image_save_dir="./images", collection_name="flow_chart", ENV = ENV)
 
     logger.success(" All PDFs processed successfully.")
